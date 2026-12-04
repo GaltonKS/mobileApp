@@ -2,16 +2,17 @@
  * Auth contract. Other features and the root layout use only the exports in
  * `src/features/auth/index.ts`: AuthProvider, useSession, useAuthStatus, useSignIn, useSignOut.
  *
- * WAVE 0 STUB: the session lives in memory and starts signed in as the first
- * sample company's user, so Wave 1 screens can be built in parallel.
- * Task 1.1 replaces the internals (SecureStore, restore on launch, start signed
- * out) and must keep these export names and signatures.
+ * The session is kept in memory and persisted only in Expo SecureStore
+ * (see sessionStorage.ts). On launch it is restored; with no saved session the
+ * app starts signed out.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 
 import { getApiClient, logEvent } from '@/api';
 import type { Session } from '@/types';
+
+import { clearSession, loadSession, saveSession } from './sessionStorage';
 
 export type AuthStatus = 'restoring' | 'signedIn' | 'signedOut';
 
@@ -23,22 +24,37 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const STUB_SESSION: Session = {
-  token: 'mock-token-tenant_harbor',
-  user: { id: 'user_dana', firstName: 'Dana', email: 'dana@harborpine.example' },
-  tenantId: 'tenant_harbor',
-  expiresAt: '2099-01-01T00:00:00Z',
-};
+type AuthProviderProps = PropsWithChildren<{
+  /** For tests: start with this session (or null = signed out) and skip restoring from SecureStore. */
+  initialSession?: Session | null;
+}>;
 
-export function AuthProvider({ children, initialSession = STUB_SESSION }: PropsWithChildren<{ initialSession?: Session | null }>) {
+export function AuthProvider({ children, initialSession }: AuthProviderProps) {
+  const skipRestore = initialSession !== undefined;
   const [session, setSessionState] = useState<Session | null>(() => {
-    getApiClient().setSession(initialSession);
-    return initialSession;
+    if (skipRestore) getApiClient().setSession(initialSession);
+    return skipRestore ? initialSession : null;
   });
+  const [restoring, setRestoring] = useState(!skipRestore);
+
+  useEffect(() => {
+    if (skipRestore) return;
+    let cancelled = false;
+    loadSession().then((saved) => {
+      if (cancelled) return;
+      getApiClient().setSession(saved);
+      setSessionState(saved);
+      setRestoring(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [skipRestore]);
 
   const setSession = useCallback((next: Session | null) => {
     getApiClient().setSession(next);
     setSessionState(next);
+    setRestoring(false);
   }, []);
 
   useEffect(() => {
@@ -46,7 +62,7 @@ export function AuthProvider({ children, initialSession = STUB_SESSION }: PropsW
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session, status: session ? 'signedIn' : 'signedOut', setSession }}>
+    <AuthContext.Provider value={{ session, status: restoring ? 'restoring' : session ? 'signedIn' : 'signedOut', setSession }}>
       {children}
     </AuthContext.Provider>
   );
@@ -74,7 +90,8 @@ export function useSignIn() {
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
       getApiClient().signIn(email, password),
-    onSuccess: (session) => {
+    onSuccess: async (session) => {
+      await saveSession(session);
       setSession(session);
       logEvent('signed_in');
     },
@@ -90,6 +107,7 @@ export function useSignOut(): () => Promise<void> {
     try {
       await getApiClient().signOut();
     } finally {
+      await clearSession();
       setSession(null);
       queryClient.clear();
     }

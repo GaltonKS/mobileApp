@@ -12,6 +12,13 @@ The app has not been scaffolded yet. Wave 0 in `PLAN.md` creates it. Update the 
 
 ## Planning
 Work is planned in `PLAN.md` as waves of task cards. See `docs/agent-setup.md` for the full workflow.
+Product background is in `docs/product-plan.md`. Design rules (palette, fonts, readability) are in `docs/design-direction.md`. Follow them for every screen.
+
+## Project rules
+- The app never calculates financial figures. Every number comes from the API; the app only formats and displays it.
+- All server calls go through `src/api/`. No `fetch` in screens.
+- Per-company behavior comes only from the tenant config. No company names or company checks in code.
+- Never put tenant API keys, tokens or financial data in logs or AsyncStorage. Tokens go in Expo SecureStore.
 
 
 ## Agent rules

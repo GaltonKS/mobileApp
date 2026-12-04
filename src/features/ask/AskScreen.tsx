@@ -1,11 +1,168 @@
-import { AppText, Screen } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 
-/** Placeholder from Wave 0. Task 1.3 */
+import {
+  logEvent,
+  QUERY_JOB_TIMEOUT_MS,
+  useQueryJob,
+  useSaveIdea,
+  useStartQuery,
+} from '@/api';
+import { AppText, Chip, ErrorState, LoadingState, LogoMark, Screen, useTabBarSpace } from '@/components';
+import { useSession } from '@/features/auth';
+import { spacing } from '@/theme';
+import { useTenant } from '@/tenant';
+
+import { AnswerView } from './AnswerView';
+import { AskInput } from './AskInput';
+
+type Source = 'typed' | 'starter' | 'link';
+
 export function AskScreen() {
+  const { question: questionParam } = useLocalSearchParams<{ question?: string }>();
+  const firstName = useSession()?.user.firstName;
+  const { starterQuestions } = useTenant();
+  const tabBarSpace = useTabBarSpace();
+
+  const start = useStartQuery();
+  const saveIdea = useSaveIdea();
+  const [asked, setAsked] = useState<string | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [timedOutJobId, setTimedOutJobId] = useState<string | null>(null);
+  const [savedJobId, setSavedJobId] = useState<string | null>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const job = useQueryJob(jobId);
+
+  const ask = useCallback(
+    (text: string, source: Source) => {
+      const question = text.trim();
+      if (!question) return;
+      logEvent('question_asked', { source });
+      setAsked(question);
+      setJobId(null);
+      setDraft('');
+      saveIdea.reset();
+      start.mutate(question, { onSuccess: (created) => setJobId(created.id) });
+    },
+    // start and saveIdea are new objects each render; their mutate/reset are stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [start.mutate, saveIdea.reset],
+  );
+
+  // /ask?question=... (Overview next steps) asks straight away, once per value.
+  const handledParam = useRef<string | null>(null);
+  useEffect(() => {
+    if (typeof questionParam !== 'string' || !questionParam.trim()) return;
+    if (handledParam.current === questionParam) return;
+    handledParam.current = questionParam;
+    ask(questionParam, 'link');
+  }, [questionParam, ask]);
+
+  const data = job.data;
+  const finished = data?.status === 'done' || data?.status === 'failed';
+  const createdAt = data?.createdAt;
+
+  // The query hook stops polling after the timeout; show that as a failure.
+  useEffect(() => {
+    if (!jobId || !createdAt || finished) return;
+    const remaining = new Date(createdAt).getTime() + QUERY_JOB_TIMEOUT_MS - Date.now();
+    const timer = setTimeout(() => setTimedOutJobId(jobId), Math.max(0, remaining));
+    return () => clearTimeout(timer);
+  }, [jobId, createdAt, finished]);
+  const timedOut = jobId !== null && timedOutJobId === jobId;
+
+  const result = data?.status === 'done' ? data.result : undefined;
+  const failed = start.isError || job.isError || data?.status === 'failed' || (timedOut && !result);
+
+  const shownFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!result || !jobId || shownFor.current === jobId) return;
+    shownFor.current = jobId;
+    logEvent('answer_shown');
+  }, [result, jobId]);
+
+  const onSave = () => {
+    if (!asked || !result || !jobId) return;
+    saveIdea.mutate(
+      { question: asked, result },
+      {
+        onSuccess: () => {
+          setSavedJobId(jobId);
+          logEvent('idea_saved');
+        },
+      },
+    );
+  };
+
+  const failureMessage = timedOut
+    ? 'This is taking longer than expected. Please try again.'
+    : data?.status === 'failed'
+      ? data.error
+      : undefined;
+
   return (
-    <Screen testID="ask-screen">
-      <AppText variant="title">Ask Galton</AppText>
-      <AppText muted>Coming in Task 1.3.</AppText>
+    <Screen testID="ask-screen" scroll={false} contentStyle={{ paddingBottom: 0, gap: 0 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1, gap: spacing.lg, paddingBottom: spacing.lg }}
+          keyboardShouldPersistTaps="handled">
+          {asked === null ? (
+            <View testID="ask-empty" style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg }}>
+              <LogoMark width={72} />
+              <AppText variant="title" style={{ textAlign: 'center' }}>
+                {firstName ? `Hey ${firstName}, I'm Galton` : "Hey, I'm Galton"}
+              </AppText>
+              <AppText muted style={{ textAlign: 'center' }}>
+                Ask me about your cash, sales or what might happen next.
+              </AppText>
+            </View>
+          ) : failed ? (
+            <ErrorState message={failureMessage} onRetry={() => ask(asked, 'typed')} />
+          ) : result && jobId ? (
+            <AnswerView
+              question={asked}
+              result={result}
+              saved={savedJobId === jobId}
+              saving={saveIdea.isPending}
+              saveFailed={saveIdea.isError}
+              onSave={onSave}
+              onFollowUp={() => inputRef.current?.focus()}
+            />
+          ) : (
+            <View>
+              <AppText variant="label" muted>
+                {asked}
+              </AppText>
+              <LoadingState label="Working on it…" />
+            </View>
+          )}
+        </ScrollView>
+
+        <View style={{ gap: spacing.md, paddingBottom: tabBarSpace }}>
+          {asked === null && starterQuestions.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={{ marginHorizontal: -spacing.lg, flexGrow: 0 }}
+              contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg }}>
+              {starterQuestions.map((question) => (
+                <Chip key={question} label={question} onPress={() => ask(question, 'starter')} />
+              ))}
+            </ScrollView>
+          ) : null}
+          <AskInput
+            inputRef={inputRef}
+            value={draft}
+            onChangeText={setDraft}
+            onSubmit={() => ask(draft, 'typed')}
+            disabled={start.isPending || (asked !== null && !failed && !result)}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

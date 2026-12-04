@@ -1,0 +1,70 @@
+name: Agent task
+description: One task card for one agent (one branch, one PR)
+title: "[X.Y] "
+labels: ["agent-task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill this in so an agent can finish without asking questions.
+        Add the label **agent:go** when it's ready to start.
+  - type: input
+    id: wave
+    attributes:
+      label: Wave
+      description: Which wave this belongs to. Also add the matching wave-N label.
+      placeholder: "1"
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      description: Task IDs or issue numbers that must be merged first.
+      placeholder: "0.1 (#12)"
+  - type: textarea
+    id: owns
+    attributes:
+      label: Owns
+      description: Folders/files this agent may change.
+      placeholder: |
+        src/features/billing/
+        tests/billing/
+    validations:
+      required: true
+  - type: textarea
+    id: dont-touch
+    attributes:
+      label: Don't touch
+      description: Shared areas this agent must not edit. Needed changes go under "Notes for shared files" in the PR.
+      placeholder: |
+        src/shared/
+        src/api/
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Specific, checkable outcomes.
+      placeholder: |
+        - [ ] Page renders the current plan and next invoice date
+        - [ ] Handles the empty state (no subscription)
+        - [ ] Tests in tests/billing/ pass
+    validations:
+      required: true
+  - type: textarea
+    id: decided
+    attributes:
+      label: Decided already
+      description: Choices you've made so the agent doesn't have to guess (libraries, UX patterns, naming).
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / links
+      description: Designs, references, gotchas.

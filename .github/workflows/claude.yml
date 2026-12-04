@@ -1,0 +1,75 @@
+# Claude agent workflow
+#
+# Two ways to start an agent:
+#   1. Add the label "agent:go" to a task issue  -> Claude works on that issue's task card
+#   2. Comment "@claude ..." on any issue or PR   -> Claude answers / continues / fixes
+#
+# Questions: when Claude needs a decision it asks in its comment on the issue.
+# Reply with a comment that starts with "@claude" and it picks the work back up.
+
+name: Claude Agent
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+# One run per issue/PR at a time; a new comment waits for the current run instead of racing it.
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    # Only start a runner when there's actually something for Claude to do.
+    if: |
+      (github.event_name == 'issues' && github.event.label.name == 'agent:go') ||
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      # ---- Project setup so Claude can run your tests (Expo / React Native) ----
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Skipped until Wave 0 adds package.json / package-lock.json.
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; else echo "No package.json yet, skipping install"; fi
+      # -----------------------------------------------------------------------
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          # Pro/Max/Team subscription: create the token with `claude setup-token`
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Using an API key instead? Swap the line above for:
+          # anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+
+          label_trigger: "agent:go"
+          branch_prefix: "claude/"
+          base_branch: "main"
+          additional_permissions: |
+            actions: read
+
+          # Edit the Bash() list to match your test/lint commands. Keep it narrow.
+          claude_args: |
+            --max-turns 60
+            --allowedTools "Bash(git:*),Bash(npm test:*),Bash(npm run test:*),Bash(npm run lint:*),Bash(npm run typecheck:*),Bash(npx tsc:*),Bash(npx jest:*),Bash(npx expo lint:*)"
+            --append-system-prompt "You are a task agent. Follow the 'Agent rules' section of CLAUDE.md exactly. Stay inside the folders the task card says you own. When you finish, your final comment and the pre-filled PR description must use the sections from .github/pull_request_template.md, including Decisions and Assumptions."

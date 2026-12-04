@@ -22,7 +22,7 @@ A GaltonKS iOS and Android app for the two pilot companies: sign in, see the com
 - Per-company behavior comes only from the tenant config (`TenantConfig`). No company names or `if company === ...` checks in code.
 - Design follows `docs/design-direction.md`: palette and fonts from `src/theme/`, body text 16pt+, key numbers 28pt+, tap targets 44pt+, one navy primary action per screen, good/bad colors always paired with an arrow or words, company accent only for small dots and markers.
 - Ranges are shown in plain words: "likely range" (P10 to P90) and "most likely" (P50).
-- Each screen lives in `src/features/<name>/`. Route files in `app/` only render the feature's screen component and are created in Wave 0.
+- Each screen lives in `src/features/<name>/`. Route files in `src/app/` only render the feature's screen component and are created in Wave 0.
 - Screens log key actions with `logEvent()` from `src/api/`.
 - Out of scope for the MVP: push notifications, in-app QuickBooks connect, offline cache, voice input, dark mode, multiple users per company.
 
@@ -40,17 +40,18 @@ Owns: everything (first task; creates the folder structure)
 Don't touch: .github/, scripts/, docs/
 Goal: Create the Expo app and everything later tasks build against: shared types, the API client contract with a mock, theme, base components, tab shell and route stubs. Done by hand or in a local chat session, because it installs dependencies.
 Done when:
-- [ ] Expo app (TypeScript, Expo Router) runs on iOS simulator and Android emulator
-- [ ] `npm test`, `npm run lint` and `npx tsc --noEmit` all work and pass; CLAUDE.md commands updated if they differ
-- [ ] Shared types in `src/types/`: `TenantConfig` (name, accentColor, vocabulary, headlineMetrics, panels, starterQuestions, features), `Metric`, `Range` (p10, p50, p90, unit), `Forecast`, `QueryJob` and `QueryResult` (answer, range, assumptions), `SavedIdea`, `Connection` (system, status, lastSync), `UsageEvent`, `Session`
-- [ ] `src/api/`: typed client interface with a mock implementation returning realistic data for two sample companies, including an async query job that finishes after a few polls; `logEvent()`; TanStack Query provider and query hooks for each endpoint
-- [ ] `src/theme/`: palette, spacing, type scale (Newsreader + IBM Plex Sans loaded), respects the phone's text size setting
-- [ ] `src/components/`: Card, Button (primary navy / secondary), Text styles, Chip, CompanyChip (name + accent dot), GaltonKS logo mark, RangeBar, Screen wrapper with safe area
-- [ ] `src/tenant/`: TenantProvider and `useTenant()` exposing the loaded config
-- [ ] Floating tab bar with Overview, Saved, Systems, Ask (active tab in navy pill)
-- [ ] Route stubs in `app/` for sign-in, the four tabs, forecast detail and saved idea detail, each rendering a placeholder screen from `src/features/<name>/`
-- [ ] Empty feature folders: auth, overview, ask, saved, systems, forecast
-- [ ] Root layout in `app/` wraps the app in a pass-through `AuthGate` exported from `src/features/auth/`, so Task 1.1 can add the signed-in check without touching `app/`
+- [ ] Expo app (TypeScript, Expo Router) runs on iOS simulator and Android emulator (iOS and Android bundles build; still to check on a device)
+- [x] `npm test`, `npm run lint` and `npx tsc --noEmit` all work and pass; CLAUDE.md commands updated if they differ
+- [x] Shared types in `src/types/`: `TenantConfig` (name, accentColor, vocabulary, headlineMetrics, panels, starterQuestions, features), `Metric`, `Range` (p10, p50, p90, unit), `Forecast`, `QueryJob` and `QueryResult` (answer, range, assumptions), `SavedIdea`, `Connection` (system, status, lastSync), `UsageEvent`, `Session`
+- [x] `src/api/`: typed client interface with a mock implementation returning realistic data for two sample companies, including an async query job that finishes after a few polls; `logEvent()`; TanStack Query provider and query hooks for each endpoint
+- [x] `src/theme/`: palette, spacing, type scale (Newsreader + IBM Plex Sans loaded), respects the phone's text size setting
+- [x] `src/components/`: Card, Button (primary navy / secondary), Text styles, Chip, CompanyChip (name + accent dot), GaltonKS logo mark, RangeBar, Screen wrapper with safe area
+- [x] `src/tenant/`: TenantProvider and `useTenant()` exposing the loaded config
+- [x] Floating tab bar with Overview, Saved, Systems, Ask (active tab in navy pill)
+- [x] Route stubs in `src/app/` for sign-in, the four tabs, forecast detail and saved idea detail, each rendering a placeholder screen from `src/features/<name>/`
+- [x] Empty feature folders: auth, overview, ask, saved, systems, forecast
+- [x] Root layout guards routes with `useAuthStatus()` from `src/features/auth/` (signed out = sign-in only), backed by an in-memory auth stub that Task 1.1 replaces without touching `src/app/`
+- [x] `tests/utils.tsx` with `renderWithProviders` (fresh cache, zero-latency mock, company config, session)
 Decided already:
 - Charts library is NOT installed here; it's chosen in Task 2.1
 - Logo and palette come from the GaltonKS website
@@ -60,17 +61,20 @@ Decided already:
 Area: auth
 Depends on: 0.1
 Owns: src/features/auth/, tests/auth/
-Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, app/
+Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, src/lib/, src/app/, tests/core/, tests/utils.tsx
 Goal: Sign-in screen and session handling against the mock client: store the token in SecureStore, restore it on launch, send signed-out users to sign-in, and provide sign out.
 Done when:
 - [ ] Sign-in screen with email and password, loading and error states, matches the design palette
 - [ ] Token stored only in Expo SecureStore, never in AsyncStorage or logs
 - [ ] App restores the session on launch and loads the tenant config after sign-in
-- [ ] Signed-out users can only reach the sign-in screen (implemented in the `AuthGate` from 0.1)
+- [ ] App starts signed out when there's no saved session; `useAuthStatus()` returns `restoring` while SecureStore is read (the root layout already uses it to guard routes)
+- [ ] Replace the placeholder `SignInScreen`; the Wave 0 in-memory stub session is gone
 - [ ] Sign out clears the token and cached query data
 - [ ] Tests in tests/auth/ pass
 Decided already:
-- Email and password for the MVP (magic link or SSO later), using the `signIn` contract from 0.1
+- Email and password for the MVP (magic link or SSO later), using `signIn` from the API client
+- Keep the exports of `src/features/auth/index.ts` and their signatures (AuthProvider, useSession, useAuthStatus, useSignIn, useSignOut). Other tasks and the root layout use them.
+- Call `getApiClient().setSession()` whenever the session changes, as the stub does
 - Session timeout and other security policy changes: ask first
 Notes: This task touches auth, so the agent rules say to ask before any decision not covered here.
 
@@ -78,14 +82,14 @@ Notes: This task touches auth, so the agent rules say to ask before any decision
 Area: overview
 Depends on: 0.1
 Owns: src/features/overview/, tests/overview/
-Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, app/
+Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, src/lib/, src/app/, tests/core/, tests/utils.tsx
 Goal: The first screen after sign-in: greeting, navy cash card with the likely range, up to four headline numbers chosen by the tenant config, and two next-step rows.
 Done when:
 - [ ] Greeting with the user's name and the company chip
-- [ ] Navy cash card shows most likely cash and the likely range; tapping it opens the forecast detail route
+- [ ] Navy cash card shows most likely cash and the likely range; tapping it opens `/forecast`
 - [ ] Shows the tenant's `headlineMetrics` (never more than four), labeled with the tenant's vocabulary
 - [ ] Good/bad changes shown with an arrow or words, not color alone
-- [ ] Two next-step rows (e.g. open Ask with a question, view a saved idea)
+- [ ] Two next-step rows from the server: `ask` opens `/ask?question=...`, `saved` opens `/saved/<id>`, `forecast` opens `/forecast`
 - [ ] Loading, error and empty states
 - [ ] Pull to refresh
 - [ ] Tests in tests/overview/ pass, including a test with each sample company's config
@@ -96,28 +100,30 @@ Decided already:
 Area: ask
 Depends on: 0.1
 Owns: src/features/ask/, tests/ask/
-Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, app/
+Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, src/lib/, src/app/, tests/core/, tests/utils.tsx
 Goal: The agent screen: empty state with the GaltonKS mark, greeting and starter questions; submit a question, poll the job, and show the answer with likely range, assumptions, Save and a follow-up.
 Done when:
 - [ ] Empty state: centered GaltonKS mark, "Hey <first name>, I'm Galton", horizontally scrolling starter question chips from the tenant config
-- [ ] Input pinned above the tab bar with send button (voice button hidden; voice is Phase 2)
+- [ ] Input pinned above the tab bar (use `useTabBarSpace()`) with send button (voice button hidden; voice is Phase 2)
+- [ ] Accepts an optional `question` route param (`/ask?question=...`, used by Overview next steps) and asks it
 - [ ] Submitting starts a query job and polls until done, with a clear "working on it" state and a failure state with retry
 - [ ] Answer view: plain-language answer first, one-line RangeBar, collapsed "What I assumed" list, Save button and a follow-up button
 - [ ] Save calls the saved-ideas endpoint and confirms
 - [ ] Logs question asked, answer shown and saved events with `logEvent()`
 - [ ] Tests in tests/ask/ pass, including polling with fake timers
 Decided already:
-- Polling interval and timeout use TanStack Query's `refetchInterval`; stop when the job is done or failed
+- Use `useStartQuery()` and `useQueryJob()` from `@/api`; they already poll and stop when the job is done, failed or timed out
+- The mock fails any question containing the word "fail", for testing the failure state
 
 ## Task 1.4 — Saved ideas
 Area: saved
 Depends on: 0.1
 Owns: src/features/saved/, tests/saved/
-Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, app/
+Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, src/lib/, src/app/, tests/core/, tests/utils.tsx
 Goal: List the company's saved forecasts and scenarios, and open one to see its answer, range and assumptions.
 Done when:
 - [ ] List with title, date and most likely value, newest first
-- [ ] Detail screen shows the saved answer, RangeBar and assumptions
+- [ ] Detail screen (`/saved/<id>`, `SavedIdeaScreen`) shows the saved answer, RangeBar and assumptions
 - [ ] Empty state that points to Ask
 - [ ] Loading and error states, pull to refresh
 - [ ] Logs saved idea opened with `logEvent()`
@@ -129,13 +135,13 @@ Decided already:
 Area: systems
 Depends on: 0.1
 Owns: src/features/systems/, tests/systems/
-Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, app/
+Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, src/lib/, src/app/, tests/core/, tests/utils.tsx
 Goal: Show the QuickBooks connection status and last sync time, in plain words.
 Done when:
 - [ ] Row per connected system with status (connected, syncing, needs attention, not connected) shown with icon and words
 - [ ] Last sync time in relative words ("2 hours ago")
 - [ ] "Needs attention" explains what to do in plain words (contact GaltonKS for now; in-app reconnect is Phase 2)
-- [ ] Sign out button (uses the auth contract from 0.1)
+- [ ] Sign out button using `useSignOut()` from `@/features/auth`
 - [ ] Tests in tests/systems/ pass
 Decided already:
 - No connect or reconnect flow in the MVP
@@ -144,7 +150,7 @@ Decided already:
 Area: forecast
 Depends on: 1.2
 Owns: src/features/forecast/, tests/forecast/
-Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, app/, src/features/overview/
+Don't touch: src/api/, src/types/, src/theme/, src/components/, src/tenant/, src/lib/, src/app/, tests/core/, tests/utils.tsx, src/features/overview/
 Goal: The detail screen opened from the Overview cash card: time-range switch, today vs most likely, chart with likely-range band and safety line, two stat tiles, and "How this is worked out".
 Done when:
 - [ ] Time-range switch (e.g. 4 weeks, 13 weeks, 6 months) refetches the forecast

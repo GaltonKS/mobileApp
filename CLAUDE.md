@@ -1,14 +1,34 @@
 # mobileApp
 
-Mobile app built with Expo / React Native and TypeScript.
+Mobile app built with Expo SDK 58 / React Native and TypeScript, Expo Router, TanStack Query.
 
 ## Commands
 - Install: `npm ci`
-- Test: `npm test`
+- Run: `npx expo start`
+- Test: `npm test` (one area: `npm test -- tests/overview`)
 - Lint: `npm run lint`
-- Typecheck: `npx tsc --noEmit`
+- Typecheck: `npm run typecheck`
 
-The app has not been scaffolded yet. Wave 0 in `PLAN.md` creates it. Update the commands above if Wave 0 changes them.
+## Code layout
+| Path | What |
+|---|---|
+| `src/app/` | Expo Router routes. Route files only re-export a screen from `src/features/`. |
+| `src/features/<name>/` | One folder per screen area (auth, overview, ask, saved, systems, forecast). |
+| `src/types/` | Shared types: the contract with forecast-engine. |
+| `src/api/` | API client interface, TanStack Query hooks, `logEvent()`. `src/api/mock/` has sample data for two companies. |
+| `src/tenant/` | `useTenant()`, `useTerm()`, `useFeature()` for the signed-in company's config. |
+| `src/components/` | Shared UI: AppText, Button, Card, Chip, CompanyChip, LogoMark, RangeBar, ChangeText, Screen, state views, tab bar. |
+| `src/theme/` | Palette, type scale, spacing. Never use raw hex colors in screens. |
+| `src/lib/format.ts` | Number, range, change and time formatting (display only). |
+| `tests/<area>/` | Tests. Render screens with `renderWithProviders` from `tests/utils.tsx`. |
+
+Import with the `@/` alias (`@/components`, `@/api`). Other features use auth only through `@/features/auth` (`useSession`, `useSignOut`).
+
+## Expo notes
+- Expo changes every SDK release. Check the docs for SDK 58 (https://docs.expo.dev/versions/v58.0.0/) rather than relying on memory.
+- Add packages with `npx expo install <package>`, never plain `npm install`, so versions match the SDK. Adding a dependency is an Ask-first item.
+- `ios/` and `android/` are generated. Never create or edit them.
+- Testing: `render`, `fireEvent` and `userEvent` from `@testing-library/react-native` are async; always `await` them.
 
 ## Planning
 Work is planned in `PLAN.md` as waves of task cards. See `docs/agent-setup.md` for the full workflow.

@@ -18,7 +18,7 @@ A GaltonKS iOS and Android app for the two pilot companies: sign in, see the com
 - Stack: Expo (React Native) + TypeScript, Expo Router, TanStack Query, Expo SecureStore, EAS Build. Tests with jest-expo and React Native Testing Library.
 - The app never calculates financial figures. Every number, range and metric comes from the API. The app only formats and displays.
 - All server calls go through the typed client in `src/api/`. Screens never call `fetch` directly.
-- Until the backend endpoints exist, the client runs against a mock that returns realistic typed data. Switching to the real API is one task (2.2), not a change in every screen.
+- Until the backend endpoints exist, the client runs against a mock that returns realistic typed data. Switching to the real API is one task (3.1), not a change in every screen.
 - Per-company behavior comes only from the tenant config (`TenantConfig`). No company names or `if company === ...` checks in code.
 - Design follows `docs/design-direction.md`: palette and fonts from `src/theme/`, body text 16pt+, key numbers 28pt+, tap targets 44pt+, one navy primary action per screen, good/bad colors always paired with an arrow or words, company accent only for small dots and markers.
 - Ranges are shown in plain words: "likely range" (P10 to P90) and "most likely" (P50).
@@ -27,7 +27,7 @@ A GaltonKS iOS and Android app for the two pilot companies: sign in, see the com
 - Out of scope for the MVP: push notifications, in-app QuickBooks connect, offline cache, voice input, dark mode, multiple users per company.
 
 ## Outside this repo (tracked separately)
-- forecast-engine backend: user auth, `GET /tenants/{id}/config`, metrics endpoints, saved ideas and usage-log endpoints, QuickBooks ingestion (`docs/product-plan.md` section 6). Task 2.2 waits on these.
+- forecast-engine backend: user auth, `GET /tenants/{id}/config`, metrics endpoints, saved ideas and usage-log endpoints, QuickBooks ingestion. Planned in forecast-engine's `docs/mobile-api-plan.md`. Task 3.1 waits on these.
 - Apple organization enrollment (D-U-N-S first), Google Play account, Intuit developer app and production-key questionnaire.
 - EAS project setup, bundle IDs and app icons (Ask-first files, done by the owner).
 
@@ -163,16 +163,36 @@ Done when:
 Decided already:
 - Chart library is chosen in this task (Victory Native or react-native-skia). Adding it is a new dependency, so ask first with a recommendation.
 
-## Task 2.2 — Connect the app to forecast-engine
+## Task 2.3 — Match the contract to forecast-engine's API plan
 Area: api
-Depends on: 1.1, 1.2, 1.3, 1.4, 1.5
+Depends on: 2.1
+Owns: src/types/, src/api/mock/, src/api/hooks.ts, src/features/forecast/, src/features/ask/, tests/forecast/, tests/ask/, tests/core/
+Don't touch: src/api/client.ts (except the `saveIdea` signature), src/app/, src/components/, src/theme/, src/features/auth/, src/features/overview/, src/features/saved/, src/features/systems/
+Goal: Change the app's shared types and mock to the two contract changes in forecast-engine's `docs/mobile-api-plan.md` ("Things the mobile app must change"), so the real API can be switched on in Task 3.1 without touching screens again.
+Done when:
+- [ ] `ForecastHorizon` is `'3m' | '6m' | '12m'`; the forecast screen's time-range switch shows 3, 6 and 12 months and defaults to 3 months
+- [ ] The mock forecast returns one point per month, and Overview's `cash.horizonLabel` is "in 3 months" in both sample companies
+- [ ] `SaveIdeaInput` is `{ jobId: string; title?: string }`; `ApiClient.saveIdea` takes it; the mock copies the question and result from the finished job and rejects a job that isn't done
+- [ ] Ask saves with the job id, not the result
+- [ ] Mock forecast `stats` include "Chance cash runs out" as a percent, as the engine will send
+- [ ] No other text in the app still says weeks where it means the forecast horizon
+- [ ] `npm test`, `npm run lint` and `npm run typecheck` pass
+Decided already:
+- These are the only contract changes. Endpoint paths and HTTP details belong to Task 3.1.
+- Weekly forecasts come back later, when the engine supports them (engine gap 4 in forecast-engine's ARCHITECTURE.md).
+Notes: This task owns `src/types/` on purpose: it is the one task allowed to change the contract.
+
+## Task 3.1 — Connect the app to forecast-engine
+Area: api
+Depends on: 1.1, 1.2, 1.3, 1.4, 1.5, 2.3
 Owns: src/api/ (except src/api/mock/), tests/api/
 Don't touch: src/features/, src/types/
-Goal: Add the real HTTP implementation of the API client and switch to it by config, keeping the mock for tests and demos. Start only once the forecast-engine endpoints for auth, config, metrics, query jobs, saved ideas and usage log are live.
+Goal: Add the real HTTP implementation of the API client and switch to it by config, keeping the mock for tests and demos. Endpoints, paths and shapes are in forecast-engine's `docs/mobile-api-plan.md`. Start only once that plan's Task 0.1 (stubs) is deployed to staging; finish against the real endpoints.
 Done when:
-- [ ] HTTP client implements every method of the client interface
+- [ ] HTTP client implements every method of the client interface, using the paths in forecast-engine's `docs/mobile-api-plan.md`
 - [ ] Base URL from Expo config; `EXPO_PUBLIC_USE_MOCK=1` switches back to the mock
 - [ ] Bearer token from the session on every request; a 401 signs the user out
+- [ ] Error responses show the server's `detail` text to the user
 - [ ] Response shapes validated against the types; mismatches reported as errors, not crashes
 - [ ] Tests in tests/api/ pass against recorded responses
 Decided already:

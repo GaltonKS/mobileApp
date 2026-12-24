@@ -37,11 +37,16 @@ describe('mock API client', () => {
   });
 
   test('saved ideas are per company and newest first', async () => {
-    const api = createMockClient({ latencyMs: 0 });
+    const api = createMockClient({ latencyMs: 0, pollsUntilDone: 1 });
     const before = await api.listSavedIdeas();
     expect(before.map((i) => i.id)).toEqual(['idea_h1', 'idea_h2']);
-    const saved = await api.saveIdea({ question: 'New idea?', result: before[0].result });
+    const job = await api.startQuery('New idea?');
+    await expect(api.saveIdea({ jobId: job.id })).rejects.toMatchObject({ status: 409 });
+    await api.getQueryJob(job.id);
+    const saved = await api.saveIdea({ jobId: job.id });
     expect(saved.title).toBe('New idea?');
+    expect(saved.question).toBe('New idea?');
+    expect(saved.result.answer).toBeTruthy();
     expect((await api.listSavedIdeas()).length).toBe(3);
 
     api.setSession({ ...(await api.signIn('sam@mesacoffee.example', 'x')) });
@@ -50,8 +55,9 @@ describe('mock API client', () => {
 
   test('forecast has points for the whole horizon', async () => {
     const api = createMockClient({ latencyMs: 0 });
-    const forecast = await api.getForecast('13w');
-    expect(forecast.points).toHaveLength(14);
+    const forecast = await api.getForecast('3m');
+    expect(forecast.points).toHaveLength(3);
+    expect(forecast.stats.some((s) => s.label === 'Chance cash runs out' && s.unit === 'percent')).toBe(true);
     expect(forecast.points[0].p10).toBeLessThanOrEqual(forecast.points[0].p50);
   });
 });

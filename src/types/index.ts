@@ -97,7 +97,7 @@ export type CashSummary = {
   today: number;
   /** Likely cash at the end of the horizon. */
   range: Range;
-  /** Plain words, e.g. "in 13 weeks". */
+  /** Plain words, e.g. "in 3 months". */
   horizonLabel: string;
 };
 
@@ -110,7 +110,7 @@ export type Overview = {
 
 // ---- Forecast detail ---------------------------------------------------
 
-export type ForecastHorizon = '4w' | '13w' | '6m';
+export type ForecastHorizon = '3m' | '6m' | '12m';
 
 export type ForecastPoint = {
   date: IsoDateTime;
@@ -175,8 +175,8 @@ export type SavedIdea = {
 };
 
 export type SaveIdeaInput = {
-  question: string;
-  result: QueryResult;
+  /** Finished query job. The server copies the question and result from it. */
+  jobId: string;
   /** Defaults to the question when omitted. */
   title?: string;
 };

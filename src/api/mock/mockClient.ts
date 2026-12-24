@@ -109,12 +109,21 @@ export function createMockClient(options: MockClientOptions = {}): ApiClient & {
     },
 
     async saveIdea(input) {
+      const entry = jobs.get(input.jobId);
+      if (!entry) {
+        await wait(null);
+        throw new ApiError('That question could not be found.', 404);
+      }
+      if (entry.job.status !== 'done' || !entry.job.result) {
+        await wait(null);
+        throw new ApiError('That answer is not ready to save yet.', 409);
+      }
       const idea: SavedIdea = {
         id: `idea_${nextId++}`,
-        title: input.title ?? input.question,
-        question: input.question,
+        title: input.title ?? entry.job.question,
+        question: entry.job.question,
         createdAt: new Date().toISOString(),
-        result: input.result,
+        result: entry.job.result,
       };
       saved.set(company.config.id, [...(saved.get(company.config.id) ?? []), idea]);
       return wait(idea);

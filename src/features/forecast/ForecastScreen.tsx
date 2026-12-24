@@ -11,9 +11,9 @@ import type { Forecast, ForecastHorizon } from '@/types';
 import { ForecastChart } from './ForecastChart';
 
 const HORIZONS: { id: ForecastHorizon; label: string; words: string }[] = [
-  { id: '4w', label: '4 weeks', words: 'in 4 weeks' },
-  { id: '13w', label: '13 weeks', words: 'in 13 weeks' },
+  { id: '3m', label: '3 months', words: 'in 3 months' },
   { id: '6m', label: '6 months', words: 'in 6 months' },
+  { id: '12m', label: '12 months', words: 'in 12 months' },
 ];
 
 function RangeSwitch({ value, onChange }: { value: ForecastHorizon; onChange: (h: ForecastHorizon) => void }) {
@@ -116,7 +116,7 @@ function HowItsWorkedOut({ method }: { method: string[] }) {
 /** Forecast detail: opened from the Overview cash card. */
 export function ForecastScreen() {
   const term = useTerm();
-  const [horizon, setHorizon] = useState<ForecastHorizon>('13w');
+  const [horizon, setHorizon] = useState<ForecastHorizon>('3m');
   const forecast = useForecast(horizon);
 
   useEffect(() => {

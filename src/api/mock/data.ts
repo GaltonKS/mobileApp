@@ -1,6 +1,6 @@
 /**
  * Mock data for two made-up sample companies. Stands in for forecast-engine
- * until Task 2.2. The arithmetic here only fakes what the server would send;
+ * until Task 3.1. The arithmetic here only fakes what the server would send;
  * the app itself never computes figures.
  */
 import type {
@@ -20,7 +20,7 @@ export type MockCompany = {
   user: User;
   overview: Overview;
   cashToday: number;
-  weeklyDrift: number;
+  monthlyDrift: number;
   safetyLine: number | null;
   connections: Connection[];
   savedIdeas: SavedIdea[];
@@ -53,14 +53,14 @@ export const harbor: MockCompany = {
   },
   user: { id: 'user_dana', firstName: 'Dana', email: 'dana@harborpine.example' },
   cashToday: 184_200,
-  weeklyDrift: 1_150,
+  monthlyDrift: 4_900,
   safetyLine: 60_000,
   overview: {
     asOf: AS_OF,
     cash: {
       today: 184_200,
       range: { p10: 151_000, p50: 199_000, p90: 238_000, unit: 'usd' },
-      horizonLabel: 'in 13 weeks',
+      horizonLabel: 'in 3 months',
     },
     metrics: [
       {
@@ -179,14 +179,14 @@ export const mesa: MockCompany = {
   },
   user: { id: 'user_sam', firstName: 'Sam', email: 'sam@mesacoffee.example' },
   cashToday: 63_800,
-  weeklyDrift: -420,
+  monthlyDrift: -1_800,
   safetyLine: 25_000,
   overview: {
     asOf: AS_OF,
     cash: {
       today: 63_800,
       range: { p10: 39_000, p50: 58_500, p90: 77_000, unit: 'usd' },
-      horizonLabel: 'in 13 weeks',
+      horizonLabel: 'in 3 months',
     },
     metrics: [
       {
@@ -220,7 +220,7 @@ export const mesa: MockCompany = {
       },
       {
         id: 'ns_forecast',
-        title: 'Look at the next 13 weeks',
+        title: 'Look at the next 3 months',
         detail: 'See when cash is lowest.',
         action: { type: 'forecast' },
       },
@@ -250,17 +250,21 @@ export const mesa: MockCompany = {
 
 export const companies = [harbor, mesa];
 
-const HORIZON_WEEKS: Record<ForecastHorizon, number> = { '4w': 4, '13w': 13, '6m': 26 };
+const HORIZON_MONTHS: Record<ForecastHorizon, number> = { '3m': 3, '6m': 6, '12m': 12 };
+
+function monthEnd(from: Date, monthsAhead: number): Date {
+  return new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + monthsAhead + 1, 0));
+}
 
 export function mockForecast(company: MockCompany, horizon: ForecastHorizon): Forecast {
-  const weeks = HORIZON_WEEKS[horizon];
-  const start = new Date(AS_OF).getTime();
+  const months = HORIZON_MONTHS[horizon];
+  const start = new Date(AS_OF);
   const points: ForecastPoint[] = [];
-  for (let w = 0; w <= weeks; w++) {
-    const p50 = company.cashToday + company.weeklyDrift * w;
-    const spread = company.cashToday * 0.025 * Math.sqrt(w);
+  for (let m = 1; m <= months; m++) {
+    const p50 = company.cashToday + company.monthlyDrift * m;
+    const spread = company.cashToday * 0.04 * Math.sqrt(m);
     points.push({
-      date: new Date(start + w * 7 * 24 * 3600 * 1000).toISOString(),
+      date: monthEnd(start, m).toISOString(),
       p10: Math.round(p50 - spread * 1.3),
       p50: Math.round(p50),
       p90: Math.round(p50 + spread),
@@ -268,6 +272,7 @@ export function mockForecast(company: MockCompany, horizon: ForecastHorizon): Fo
   }
   const last = points[points.length - 1];
   const lowest = points.reduce((min, p) => (p.p10 < min.p10 ? p : min), points[0]);
+  const cashOut = company.monthlyDrift < 0 ? 18 : 2;
   return {
     horizon,
     asOf: AS_OF,
@@ -278,7 +283,7 @@ export function mockForecast(company: MockCompany, horizon: ForecastHorizon): Fo
     points,
     stats: [
       { label: 'Lowest likely cash', value: lowest.p10, unit: 'usd', detail: 'in a bad stretch' },
-      { label: 'Average weekly change', value: company.weeklyDrift, unit: 'usd' },
+      { label: 'Chance cash runs out', value: cashOut, unit: 'percent' },
     ],
     method: [
       'Starts from your QuickBooks balances as of today.',

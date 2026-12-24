@@ -86,7 +86,7 @@ export function AskScreen() {
   const onSave = () => {
     if (!asked || !result || !jobId) return;
     saveIdea.mutate(
-      { question: asked, result },
+      { jobId },
       {
         onSuccess: () => {
           setSavedJobId(jobId);

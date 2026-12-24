@@ -4,9 +4,9 @@ import { ChangeText, CompanyChip, RangeBar } from '@/components';
 import { colors } from '@/theme';
 
 test('RangeBar describes the range in words', async () => {
-  await render(<RangeBar label="Cash in 13 weeks" range={{ p10: 151000, p50: 199000, p90: 238000, unit: 'usd' }} />);
-  expect(
-    screen.getByLabelText('Cash in 13 weeks: most likely $199K, likely range $151K to $238K'),
+  await render(<RangeBar label="Cash in 3 months" range={{ p10: 151000, p50: 199000, p90: 238000, unit: 'usd' }} />);
+    expect(
+    screen.getByLabelText('Cash in 3 months: most likely $199K, likely range $151K to $238K'),
   ).toBeTruthy();
   expect(screen.getByText('Most likely $199K')).toBeTruthy();
 });

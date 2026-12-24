@@ -11,6 +11,8 @@ import type {
   UsageEvent,
 } from '@/types';
 
+import { apiBaseUrl, shouldUseMock } from './config';
+import { createHttpClient } from './httpClient';
 import { createMockClient } from './mock/mockClient';
 
 export { ApiError } from './errors';
@@ -43,9 +45,14 @@ export interface ApiClient {
   logEvent(event: UsageEvent): Promise<void>;
 }
 
-let client: ApiClient = createMockClient();
+export function createDefaultClient(): ApiClient {
+  if (shouldUseMock()) return createMockClient();
+  return createHttpClient({ baseUrl: apiBaseUrl()! });
+}
 
-/** The client the app uses. Task 2.2 switches this to the real API. */
+let client: ApiClient = createDefaultClient();
+
+/** The client the app uses. Mock unless EXPO_PUBLIC_API_URL (or extra.apiUrl) is set. */
 export function getApiClient(): ApiClient {
   return client;
 }

@@ -9,7 +9,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 
-import { getApiClient, logEvent } from '@/api';
+import { getApiClient, logEvent, setUnauthorizedHandler } from '@/api';
 import type { Session } from '@/types';
 
 import { clearSession, loadSession, saveSession } from './sessionStorage';
@@ -60,6 +60,16 @@ export function AuthProvider({ children, initialSession }: AuthProviderProps) {
   useEffect(() => {
     logEvent('app_opened');
   }, []);
+
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      void clearSession();
+      setSession(null);
+      queryClient.clear();
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [queryClient, setSession]);
 
   return (
     <AuthContext.Provider value={{ session, status: restoring ? 'restoring' : session ? 'signedIn' : 'signedOut', setSession }}>

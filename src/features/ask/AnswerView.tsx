@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, RangeBar } from '@/components';
+import { AppText, Button, LogoMark, RangeBar } from '@/components';
 import { colors, MIN_TAP, spacing } from '@/theme';
 import type { QueryResult } from '@/types';
 
@@ -16,21 +16,39 @@ export type AnswerViewProps = {
   onFollowUp: () => void;
 };
 
-/** Plain-language answer first, then the likely range, assumptions, Save and follow-up. */
+/** Chat-style answer: the question as a bubble, then Galton's reply, range, assumptions, Save and follow-up. */
 export function AnswerView({ question, result, saved, saving, saveFailed, onSave, onFollowUp }: AnswerViewProps) {
   const [showAssumptions, setShowAssumptions] = useState(false);
 
   return (
     <View style={{ gap: spacing.lg }} testID="ask-answer">
-      <AppText variant="label" muted>
-        {question}
-      </AppText>
-      <Card>
-        <View style={{ gap: spacing.lg }}>
+      <View
+        style={{
+          alignSelf: 'flex-end',
+          maxWidth: '84%',
+          backgroundColor: colors.navy,
+          borderRadius: 22,
+          borderBottomRightRadius: 6,
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.md,
+        }}>
+        <AppText onNavy>{question}</AppText>
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
+        <LogoMark width={28} />
+        <View
+          style={{
+            flex: 1,
+            gap: spacing.lg,
+            backgroundColor: colors.card,
+            borderRadius: 22,
+            padding: spacing.lg,
+          }}>
           <AppText variant="heading">{result.answer}</AppText>
           <RangeBar range={result.range} label={result.rangeLabel} />
         </View>
-      </Card>
+      </View>
 
       {result.assumptions.length > 0 ? (
         <View>

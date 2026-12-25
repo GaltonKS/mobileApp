@@ -12,6 +12,12 @@ export const colors = {
   bad: '#9a3324',
   /** Logo, and small accents when a company has no accent color. */
   gold: '#d4a032',
+  /** Soft navy wash for chips on the off-white background. */
+  navyWash: 'rgba(0, 8, 21, 0.05)',
+  /** Soft cream wash for tracks on navy cards. */
+  onNavyWash: 'rgba(245, 239, 228, 0.08)',
+  /** Hairline on navy cards. */
+  onNavyLine: 'rgba(245, 239, 228, 0.16)',
 } as const;
 
 /**

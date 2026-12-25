@@ -1,18 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { Ref } from 'react';
+import type { ComponentRef, Ref } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { colors, MIN_TAP, radii, spacing, type } from '@/theme';
 
 export type AskInputProps = {
-  inputRef?: Ref<React.ComponentRef<typeof TextInput>>;
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
   value: string;
   onChangeText: (text: string) => void;
   onSubmit: () => void;
   disabled?: boolean;
 };
 
-/** Question box with a send button. The voice button is hidden until Phase 2. */
+/** White pill composer that sits on the Ask page gradient. Voice stays hidden until Phase 2. */
 export function AskInput({ inputRef, value, onChangeText, onSubmit, disabled }: AskInputProps) {
   const canSend = !disabled && value.trim().length > 0;
   return (
@@ -23,17 +23,15 @@ export function AskInput({ inputRef, value, onChangeText, onSubmit, disabled }: 
         gap: spacing.sm,
         padding: spacing.xs + 2,
         paddingLeft: spacing.lg,
-        borderRadius: radii.lg,
+        borderRadius: radii.pill,
         backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.hairline,
       }}>
       <TextInput
         ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={canSend ? onSubmit : undefined}
-        placeholder="Ask Galton a question"
+        placeholder="Message Galton…"
         placeholderTextColor={colors.textMuted}
         accessibilityLabel="Your question"
         returnKeyType="send"

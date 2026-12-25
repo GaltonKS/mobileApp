@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
   logEvent,
@@ -9,15 +10,23 @@ import {
   useSaveIdea,
   useStartQuery,
 } from '@/api';
-import { AppText, Chip, ErrorState, LoadingState, LogoMark, Screen, useTabBarSpace } from '@/components';
+import { AppHeader, AppText, ErrorState, LoadingState, LogoMark, Screen, useTabBarSpace } from '@/components';
 import { useSession } from '@/features/auth';
-import { spacing } from '@/theme';
+import { colors, radii, spacing } from '@/theme';
 import { useTenant } from '@/tenant';
 
 import { AnswerView } from './AnswerView';
+import { AskBackdrop } from './AskBackdrop';
 import { AskInput } from './AskInput';
 
 type Source = 'typed' | 'starter' | 'link';
+
+const SUGGESTION_ICONS: ComponentProps<typeof Ionicons>['name'][] = [
+  'people-outline',
+  'cash-outline',
+  'pricetag-outline',
+  'receipt-outline',
+];
 
 export function AskScreen() {
   const { question: questionParam } = useLocalSearchParams<{ question?: string }>();
@@ -32,7 +41,7 @@ export function AskScreen() {
   const [draft, setDraft] = useState('');
   const [timedOutJobId, setTimedOutJobId] = useState<string | null>(null);
   const [savedJobId, setSavedJobId] = useState<string | null>(null);
-  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const job = useQueryJob(jobId);
 
   const ask = useCallback(
@@ -104,15 +113,17 @@ export function AskScreen() {
 
   return (
     <Screen testID="ask-screen" scroll={false} contentStyle={{ paddingBottom: 0, gap: 0 }}>
+      <AskBackdrop />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <AppHeader showLogo={false} />
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ flexGrow: 1, gap: spacing.lg, paddingBottom: spacing.lg }}
+          contentContainerStyle={{ flexGrow: 1, gap: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg }}
           keyboardShouldPersistTaps="handled">
           {asked === null ? (
             <View testID="ask-empty" style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg }}>
               <LogoMark width={72} />
-              <AppText variant="title" style={{ textAlign: 'center' }}>
+              <AppText variant="title" style={{ textAlign: 'center', color: colors.navy }}>
                 {firstName ? `Hey ${firstName}, I'm Galton` : "Hey, I'm Galton"}
               </AppText>
               <AppText muted style={{ textAlign: 'center' }}>
@@ -132,27 +143,76 @@ export function AskScreen() {
               onFollowUp={() => inputRef.current?.focus()}
             />
           ) : (
-            <View>
-              <AppText variant="label" muted>
-                {asked}
-              </AppText>
-              <LoadingState label="Working on it…" />
+            <View style={{ gap: spacing.md }}>
+              <View
+                style={{
+                  alignSelf: 'flex-end',
+                  maxWidth: '84%',
+                  backgroundColor: colors.navy,
+                  borderRadius: 22,
+                  borderBottomRightRadius: 6,
+                  paddingHorizontal: spacing.lg,
+                  paddingVertical: spacing.md,
+                }}>
+                <AppText onNavy>{asked}</AppText>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
+                <LogoMark width={28} />
+                <View
+                  style={{
+                    flex: 1,
+                    backgroundColor: colors.card,
+                    borderRadius: radii.lg,
+                    padding: spacing.lg,
+                  }}>
+                  <LoadingState label="Working on it…" />
+                </View>
+              </View>
             </View>
           )}
         </ScrollView>
 
         <View style={{ gap: spacing.md, paddingBottom: tabBarSpace }}>
           {asked === null && starterQuestions.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              style={{ marginHorizontal: -spacing.lg, flexGrow: 0 }}
-              contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg }}>
-              {starterQuestions.map((question) => (
-                <Chip key={question} label={question} onPress={() => ask(question, 'starter')} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {starterQuestions.map((question, index) => (
+                <Pressable
+                  key={question}
+                  accessibilityRole="button"
+                  accessibilityLabel={question}
+                  onPress={() => ask(question, 'starter')}
+                  style={({ pressed }) => ({
+                    flexBasis: '47%',
+                    flexGrow: 1,
+                    minHeight: 92,
+                    justifyContent: 'space-between',
+                    gap: spacing.sm,
+                    padding: spacing.md,
+                    borderRadius: radii.lg,
+                    backgroundColor: colors.card,
+                    opacity: pressed ? 0.7 : 1,
+                  })}>
+                  <View
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: radii.sm,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: colors.base,
+                    }}>
+                    <Ionicons
+                      name={SUGGESTION_ICONS[index % SUGGESTION_ICONS.length]}
+                      size={18}
+                      color={colors.navy}
+                    />
+                  </View>
+                  <AppText variant="label" style={{ color: colors.navy }}>
+                    {question}
+                  </AppText>
+                </Pressable>
               ))}
-            </ScrollView>
+            </View>
           ) : null}
           <AskInput
             inputRef={inputRef}

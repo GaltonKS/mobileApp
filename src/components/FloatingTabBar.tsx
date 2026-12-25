@@ -1,17 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState, type ComponentProps } from 'react';
+import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, MIN_TAP, radii, spacing } from '@/theme';
-
-import { AppText } from './AppText';
 
 /** Height of the floating bar itself, not counting the safe area. */
 export const TAB_BAR_HEIGHT = 64;
 const TAB_BAR_GAP = spacing.md;
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const ICONS: Record<string, IconName> = {
   index: 'home-outline',
@@ -20,14 +19,36 @@ const ICONS: Record<string, IconName> = {
   ask: 'chatbubble-ellipses-outline',
 };
 
+const ICONS_ON: Record<string, IconName> = {
+  index: 'home',
+  saved: 'bookmark',
+  systems: 'link',
+  ask: 'chatbubble-ellipses',
+};
+
 /** Space content needs at the bottom so the floating tab bar doesn't cover it. */
 export function useTabBarSpace(): number {
   const insets = useSafeAreaInsets();
   return Math.max(insets.bottom, TAB_BAR_GAP) + TAB_BAR_HEIGHT + TAB_BAR_GAP;
 }
 
-/** Floating rounded tab bar; the active tab sits in a navy pill. */
+/** Floating icon-only tab bar. The navy pill slides to the selected tab. */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const [barWidth, setBarWidth] = useState(0);
+  const [slide] = useState(() => new Animated.Value(state.index));
+  const count = state.routes.length;
+  const inner = Math.max(barWidth - (spacing.xs + 2) * 2, 0);
+  const tabWidth = count > 0 ? inner / count : 0;
+
+  useEffect(() => {
+    Animated.spring(slide, {
+      toValue: state.index,
+      useNativeDriver: true,
+      friction: 7,
+      tension: 90,
+    }).start();
+  }, [slide, state.index]);
+
   return (
     <View
       pointerEvents="box-none"
@@ -39,6 +60,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
       }}>
       <View
         accessibilityRole="tablist"
+        onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
         style={{
           height: TAB_BAR_HEIGHT,
           flexDirection: 'row',
@@ -54,6 +76,28 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
           shadowOffset: { width: 0, height: 6 },
           elevation: 6,
         }}>
+        {tabWidth > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: spacing.xs + 2,
+              bottom: spacing.xs + 2,
+              left: spacing.xs + 2,
+              width: tabWidth,
+              borderRadius: radii.pill,
+              backgroundColor: colors.navy,
+              transform: [
+                {
+                  translateX: slide.interpolate({
+                    inputRange: state.routes.map((_, i) => i),
+                    outputRange: state.routes.map((_, i) => i * tabWidth),
+                  }),
+                },
+              ],
+            }}
+          />
+        ) : null}
         {state.routes.map((route, index) => {
           const focused = index === state.index;
           const { options } = descriptors[route.key];
@@ -75,22 +119,13 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
                 minHeight: MIN_TAP,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: radii.pill,
-                backgroundColor: focused ? colors.navy : 'transparent',
+                zIndex: 1,
               }}>
               <Ionicons
-                name={ICONS[route.name] ?? 'ellipse-outline'}
-                size={20}
+                name={focused ? (ICONS_ON[route.name] ?? 'ellipse') : (ICONS[route.name] ?? 'ellipse-outline')}
+                size={22}
                 color={focused ? colors.onNavy : colors.textMuted}
               />
-              <AppText
-                variant="caption"
-                onNavy={focused}
-                muted={!focused}
-                maxFontSizeMultiplier={1.2}
-                numberOfLines={1}>
-                {label}
-              </AppText>
             </Pressable>
           );
         })}

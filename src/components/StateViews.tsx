@@ -1,17 +1,34 @@
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { ExpandingLogo } from './ExpandingLogo';
+import { HorizonLine } from './HorizonLine';
 
 /** Loading, error and empty states, so every screen handles them the same way. */
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+export function LoadingState({
+  label = 'Loading…',
+  detail,
+}: {
+  label?: string;
+  detail?: string;
+}) {
   return (
-    <View accessibilityLabel={label} style={{ paddingVertical: spacing.xxl, alignItems: 'center', gap: spacing.md }}>
-      <ActivityIndicator color={colors.navy} />
-      <AppText muted>{label}</AppText>
+    <View
+      accessibilityLabel={label}
+      accessibilityRole="progressbar"
+      style={{ paddingVertical: spacing.xxl, alignItems: 'center', gap: spacing.md }}>
+      <ExpandingLogo width={56} />
+      <HorizonLine width={140} />
+      <AppText variant="bodyStrong">{label}</AppText>
+      {detail ? (
+        <AppText muted style={{ textAlign: 'center' }}>
+          {detail}
+        </AppText>
+      ) : null}
     </View>
   );
 }

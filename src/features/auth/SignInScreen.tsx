@@ -1,5 +1,6 @@
+import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 
 import { AppText, Button, LogoMark, Screen } from '@/components';
 import { colors, fonts, MIN_TAP, radii, spacing } from '@/theme';
@@ -90,6 +91,23 @@ export function SignInScreen() {
         ) : null}
 
         <Button label="Sign in" loading={signIn.isPending} disabled={!canSubmit} onPress={submit} />
+
+        <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: spacing.md }}>
+          <Link href="/terms" asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel="Terms and Conditions" style={{ minHeight: MIN_TAP, justifyContent: 'center' }}>
+              <AppText variant="label" style={{ color: colors.navy, textDecorationLine: 'underline' }}>
+                Terms and Conditions
+              </AppText>
+            </Pressable>
+          </Link>
+          <Link href="/privacy" asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel="Privacy Policy" style={{ minHeight: MIN_TAP, justifyContent: 'center' }}>
+              <AppText variant="label" style={{ color: colors.navy, textDecorationLine: 'underline' }}>
+                Privacy Policy
+              </AppText>
+            </Pressable>
+          </Link>
+        </View>
       </KeyboardAvoidingView>
     </Screen>
   );

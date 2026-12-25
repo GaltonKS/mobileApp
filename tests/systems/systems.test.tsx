@@ -36,6 +36,12 @@ test.each([
   expect(screen.getByText('Last synced 2 hours ago')).toBeTruthy();
 });
 
+test('shows links to the terms and privacy policy', async () => {
+  await renderWithProviders(<SystemsScreen />);
+  expect(await screen.findByRole('link', { name: 'Terms and Conditions' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy();
+});
+
 test('sign out button signs the user out', async () => {
   const { api } = await renderWithProviders(<SystemsScreen />);
   const spy = jest.spyOn(api, 'signOut');

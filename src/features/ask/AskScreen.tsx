@@ -156,17 +156,13 @@ export function AskScreen() {
                 }}>
                 <AppText onNavy>{asked}</AppText>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
-                <LogoMark width={28} />
-                <View
-                  style={{
-                    flex: 1,
-                    backgroundColor: colors.card,
-                    borderRadius: radii.lg,
-                    padding: spacing.lg,
-                  }}>
-                  <LoadingState label="Working on it…" />
-                </View>
+              <View
+                style={{
+                  backgroundColor: colors.card,
+                  borderRadius: radii.lg,
+                  padding: spacing.lg,
+                }}>
+                <LoadingState label="Working on it…" detail="Galton is reading your question and preparing an answer." />
               </View>
             </View>
           )}

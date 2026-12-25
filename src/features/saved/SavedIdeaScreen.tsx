@@ -19,7 +19,7 @@ export function SavedIdeaScreen() {
   return (
     <Screen testID="saved-idea-screen" variant="detail" refreshing={isRefetching} onRefresh={() => void refetch()}>
       {isPending ? (
-        <LoadingState label="Loading saved idea…" />
+        <LoadingState label="Loading saved idea…" detail="Opening this saved answer." />
       ) : isError ? (
         <ErrorState message="We couldn't open that saved idea. Try again." onRetry={() => void refetch()} />
       ) : (

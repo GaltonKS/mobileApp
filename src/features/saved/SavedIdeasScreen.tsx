@@ -15,7 +15,7 @@ export function SavedIdeasScreen() {
     <Screen testID="saved-screen" refreshing={isRefetching} onRefresh={() => void refetch()}>
       <AppText variant="title">Saved</AppText>
       {isPending ? (
-        <LoadingState label="Loading saved ideas…" />
+        <LoadingState label="Loading saved ideas…" detail="Opening the ideas you saved earlier." />
       ) : isError ? (
         <ErrorState onRetry={() => void refetch()} />
       ) : ideas.length === 0 ? (

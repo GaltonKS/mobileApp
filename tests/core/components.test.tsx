@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 
-import { ChangeText, CompanyChip, RangeBar } from '@/components';
+import { ChangeText, CompanyChip, LoadingScreen, RangeBar } from '@/components';
 import { colors } from '@/theme';
 
 test('RangeBar describes the range in words', async () => {
@@ -17,6 +17,13 @@ test('ChangeText pairs color with an arrow and words', async () => {
   );
   const text = screen.getByText('↓ down 1.3% vs last month');
   expect(text).toHaveStyle({ color: colors.bad });
+});
+
+test('LoadingScreen shows the status text', async () => {
+  await render(<LoadingScreen label="Opening GaltonKS…" detail="Checking your sign-in and agreements." />);
+  expect(screen.getByTestId('loading-screen')).toBeTruthy();
+  expect(screen.getByText('Opening GaltonKS…')).toBeTruthy();
+  expect(screen.getByText('Checking your sign-in and agreements.')).toBeTruthy();
 });
 
 test('CompanyChip falls back to gold without a company accent', async () => {

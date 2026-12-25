@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
+import { Link } from 'expo-router';
+import { Pressable, View } from 'react-native';
 
 import { useConnections } from '@/api';
 import { AppText, Button, Card, EmptyState, ErrorState, LoadingState, Screen } from '@/components';
 import { useSignOut } from '@/features/auth';
 import { formatRelativeTime } from '@/lib/format';
-import { colors, spacing } from '@/theme';
+import { colors, MIN_TAP, spacing } from '@/theme';
 import type { Connection, ConnectionStatus } from '@/types';
 
 type StatusLook = {
@@ -58,7 +59,7 @@ export function SystemsScreen() {
     <Screen testID="systems-screen">
       <AppText variant="title">Systems</AppText>
       {connections.isPending ? (
-        <LoadingState />
+        <LoadingState label="Loading connections…" detail="Checking whether your systems are connected." />
       ) : connections.isError ? (
         <ErrorState onRetry={() => void connections.refetch()} />
       ) : connections.data.length === 0 ? (
@@ -73,6 +74,28 @@ export function SystemsScreen() {
           ))}
         </View>
       )}
+      <View style={{ gap: spacing.sm }}>
+        <Link href="/terms" asChild>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Terms and Conditions"
+            style={{ minHeight: MIN_TAP, justifyContent: 'center' }}>
+            <AppText variant="bodyStrong" style={{ color: colors.navy, textDecorationLine: 'underline' }}>
+              Terms and Conditions
+            </AppText>
+          </Pressable>
+        </Link>
+        <Link href="/privacy" asChild>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Privacy Policy"
+            style={{ minHeight: MIN_TAP, justifyContent: 'center' }}>
+            <AppText variant="bodyStrong" style={{ color: colors.navy, textDecorationLine: 'underline' }}>
+              Privacy Policy
+            </AppText>
+          </Pressable>
+        </Link>
+      </View>
       <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );

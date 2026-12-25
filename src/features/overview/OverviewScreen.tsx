@@ -79,7 +79,7 @@ export function OverviewScreen() {
       <Screen testID="overview-screen">
         <AppHeader />
         {overview.isPending ? (
-          <LoadingState label="Loading your overview…" />
+          <LoadingState label="Loading your overview…" detail="Pulling this month's headline numbers." />
         ) : (
           <ErrorState message="We couldn't load your overview." onRetry={() => overview.refetch()} />
         )}

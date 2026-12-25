@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTenantConfig } from '@/api';
-import { ErrorState, LoadingState } from '@/components';
+import { ErrorState, LoadingScreen } from '@/components';
 import { colors, spacing } from '@/theme';
 import type { TenantConfig } from '@/types';
 
@@ -16,15 +16,15 @@ const TenantContext = createContext<TenantConfig | null>(null);
 export function TenantProvider({ children }: PropsWithChildren) {
   const { data, isPending, isError, refetch } = useTenantConfig();
 
-  if (isPending || isError) {
+  if (isPending) {
+    return <LoadingScreen label="Loading your company…" detail="Getting your numbers and settings ready." />;
+  }
+
+  if (isError) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.base }}>
         <View style={{ flex: 1, justifyContent: 'center', padding: spacing.lg }}>
-          {isPending ? (
-            <LoadingState label="Loading your company…" />
-          ) : (
-            <ErrorState message="We couldn't load your company's settings." onRetry={() => refetch()} />
-          )}
+          <ErrorState message="We couldn't load your company's settings." onRetry={() => refetch()} />
         </View>
       </SafeAreaView>
     );

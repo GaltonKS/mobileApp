@@ -140,7 +140,7 @@ export function ForecastScreen() {
       {forecast.isError ? (
         <ErrorState message="We couldn't load the forecast. Try again." onRetry={() => void forecast.refetch()} />
       ) : !data ? (
-        <LoadingState label="Loading forecast…" />
+        <LoadingState label="Loading forecast…" detail="Getting the likely range for this period." />
       ) : (
         <>
           <Card tone="navy" testID="today-vs-likely" style={{ gap: spacing.md }}>

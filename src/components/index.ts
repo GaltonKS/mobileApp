@@ -11,4 +11,7 @@ export { RangeBar, type RangeBarProps } from './RangeBar';
 export { Screen, type ScreenProps } from './Screen';
 export { SlidingPills } from './SlidingPills';
 export { Sparkline } from './Sparkline';
+export { ExpandingLogo } from './ExpandingLogo';
+export { HorizonLine } from './HorizonLine';
+export { LoadingScreen } from './LoadingScreen';
 export { EmptyState, ErrorState, LoadingState } from './StateViews';

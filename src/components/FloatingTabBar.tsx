@@ -6,8 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, MIN_TAP, radii, spacing } from '@/theme';
 
+import { AppText } from './AppText';
+
 /** Height of the floating bar itself, not counting the safe area. */
-export const TAB_BAR_HEIGHT = 64;
+export const TAB_BAR_HEIGHT = 72;
 const TAB_BAR_GAP = spacing.md;
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -16,14 +18,14 @@ const ICONS: Record<string, IconName> = {
   index: 'home-outline',
   saved: 'bookmark-outline',
   systems: 'link-outline',
-  ask: 'chatbubble-ellipses-outline',
+  ask: 'chatbubble-outline',
 };
 
 const ICONS_ON: Record<string, IconName> = {
   index: 'home',
   saved: 'bookmark',
   systems: 'link',
-  ask: 'chatbubble-ellipses',
+  ask: 'chatbubble',
 };
 
 /** Space content needs at the bottom so the floating tab bar doesn't cover it. */
@@ -32,7 +34,7 @@ export function useTabBarSpace(): number {
   return Math.max(insets.bottom, TAB_BAR_GAP) + TAB_BAR_HEIGHT + TAB_BAR_GAP;
 }
 
-/** Floating icon-only tab bar. The navy pill slides to the selected tab. */
+/** Floating icon-and-label tab bar. The navy pill slides to the selected tab. */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const [barWidth, setBarWidth] = useState(0);
   const [slide] = useState(() => new Animated.Value(state.index));
@@ -119,6 +121,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
                 minHeight: MIN_TAP,
                 alignItems: 'center',
                 justifyContent: 'center',
+                gap: 2,
                 zIndex: 1,
               }}>
               <Ionicons
@@ -126,6 +129,12 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
                 size={22}
                 color={focused ? colors.onNavy : colors.textMuted}
               />
+              <AppText
+                variant="caption"
+                numberOfLines={1}
+                style={{ color: focused ? colors.onNavy : colors.textMuted }}>
+                {label}
+              </AppText>
             </Pressable>
           );
         })}

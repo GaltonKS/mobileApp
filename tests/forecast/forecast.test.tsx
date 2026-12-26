@@ -1,7 +1,7 @@
 import { screen, userEvent, within } from '@testing-library/react-native';
 
 import { mockForecast } from '@/api/mock';
-import { ForecastScreen } from '@/features/forecast';
+import { chartDomain, ForecastScreen } from '@/features/forecast';
 
 import { harbor, mesa, renderWithProviders } from '../utils';
 
@@ -45,6 +45,28 @@ describe.each([harbor, mesa])('with $config.name config', (company) => {
     expect(await screen.findByText(/Most likely in 12 months/)).toBeTruthy();
     expect(spy).toHaveBeenCalledWith('12m');
   });
+});
+
+test('chart scale includes both the cash range and the safety line', async () => {
+  await renderWithProviders(<ForecastScreen />);
+  await screen.findByTestId('today-vs-likely');
+  const forecast = mockForecast(harbor, '3m');
+  const { min, max } = chartDomain(forecast);
+  const cashLow = Math.min(...forecast.points.map((p) => p.p10));
+  const cashHigh = Math.max(...forecast.points.map((p) => p.p90));
+
+  expect(forecast.safetyLine).toBe(60_000);
+  expect(min).toBeLessThanOrEqual(forecast.safetyLine as number);
+  expect(max).toBeGreaterThanOrEqual(cashHigh);
+  expect(min).toBeLessThanOrEqual(cashLow);
+  expect(max).toBeGreaterThan(180_000);
+  expect(min).toBeLessThan(100_000);
+
+  const ticks = screen.getAllByTestId(/^chart-tick-/);
+  const tickValues = ticks.map((tick) => Number(String(tick.props.testID).replace('chart-tick-', '')));
+  expect(Math.min(...tickValues)).toBeLessThanOrEqual(100_000);
+  expect(Math.max(...tickValues)).toBeGreaterThanOrEqual(180_000);
+  expect(screen.getByText('Safety line ($60K)')).toBeTruthy();
 });
 
 test('"How this is worked out" is collapsed and shows P10/P50/P90 when opened', async () => {

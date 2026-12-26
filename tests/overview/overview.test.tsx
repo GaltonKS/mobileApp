@@ -1,6 +1,8 @@
 import { act, screen, userEvent, within } from '@testing-library/react-native';
 
 import { OverviewScreen } from '@/features/overview';
+import { TAB_BAR_HEIGHT } from '@/components';
+import { spacing } from '@/theme';
 import type { Overview } from '@/types';
 
 import { harbor, mesa, renderWithProviders } from '../utils';
@@ -22,6 +24,9 @@ describe.each([harbor, mesa])('with $config.name config', (company) => {
     expect(await screen.findByText(`Hi, ${company.user.firstName}`)).toBeTruthy();
     expect(screen.getByLabelText(company.config.name)).toBeTruthy();
     await screen.findByTestId('cash-card');
+
+    expect(screen.getByText('This month')).toBeTruthy();
+    expect(screen.getByTestId('metrics-grid')).toBeTruthy();
 
     const shown = company.config.headlineMetrics.slice(0, 4);
     expect(shown.length).toBeLessThanOrEqual(4);
@@ -60,6 +65,14 @@ describe.each([harbor, mesa])('with $config.name config', (company) => {
       expect(mockPush).toHaveBeenLastCalledWith(expected);
     }
   });
+});
+
+test('insets the overview above the tab bar so the This month grid can sit fully above it', async () => {
+  await renderWithProviders(<OverviewScreen />);
+  await screen.findByTestId('metrics-grid');
+  // Jest safe-area mock uses a 0 bottom inset, so the reserved space is the bar plus its gaps.
+  const reserved = spacing.md + TAB_BAR_HEIGHT + spacing.md;
+  expect(screen.getByTestId('overview-screen')).toHaveStyle({ paddingBottom: reserved });
 });
 
 test('shows changes with an arrow and words', async () => {

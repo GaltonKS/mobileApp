@@ -30,6 +30,8 @@ test('empty state greets by first name and shows tenant starter questions', asyn
   await renderWithProviders(<AskScreen />);
   expect(screen.getByText(`Hey ${harbor.user.firstName}, I'm Galton`)).toBeTruthy();
   expect(screen.getByLabelText('GaltonKS')).toBeTruthy();
+  expect(screen.getByText('Try asking')).toBeTruthy();
+  expect(screen.getByTestId('starter-questions')).toBeTruthy();
   for (const q of harbor.config.starterQuestions) expect(screen.getByText(q)).toBeTruthy();
   expect(screen.queryByLabelText(/voice/i)).toBeNull();
 });

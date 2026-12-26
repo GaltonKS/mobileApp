@@ -19,6 +19,11 @@ export type ScreenProps = PropsWithChildren<{
   onRefresh?: () => void;
   contentStyle?: ViewStyle;
   testID?: string;
+  /**
+   * Shrinks the scroll area above the floating tab bar so content cannot sit
+   * underneath it. Use on Overview so the headline metrics stay fully visible.
+   */
+  bottomInset?: number;
 }>;
 
 /** Page wrapper: off-white background, safe area, padding, optional pull to refresh. */
@@ -30,16 +35,20 @@ export function Screen({
   onRefresh,
   contentStyle,
   testID,
+  bottomInset,
 }: ScreenProps) {
   const bottomSpace = useTabBarSpace();
   const padding: ViewStyle = {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: variant === 'tab' ? bottomSpace : spacing.xl,
+    paddingBottom: bottomInset != null ? spacing.lg : variant === 'tab' ? bottomSpace : spacing.xl,
     gap: spacing.lg,
   };
   return (
-    <SafeAreaView edges={variant === 'detail' ? ['left', 'right'] : ['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.base }} testID={testID}>
+    <SafeAreaView
+      edges={variant === 'detail' ? ['left', 'right'] : ['top', 'left', 'right']}
+      style={{ flex: 1, backgroundColor: colors.base, paddingBottom: bottomInset ?? 0 }}
+      testID={testID}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={[padding, contentStyle]}

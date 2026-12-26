@@ -23,6 +23,9 @@ describe.each([harbor, mesa])('with $config.name config', (company) => {
     expect(screen.getByLabelText(company.config.name)).toBeTruthy();
     await screen.findByTestId('cash-card');
 
+    expect(screen.getByText('This month')).toBeTruthy();
+    expect(screen.getByTestId('metrics-grid')).toBeTruthy();
+
     const shown = company.config.headlineMetrics.slice(0, 4);
     expect(shown.length).toBeLessThanOrEqual(4);
     for (const id of shown) {

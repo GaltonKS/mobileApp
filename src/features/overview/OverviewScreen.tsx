@@ -122,7 +122,7 @@ export function OverviewScreen() {
   };
 
   return (
-    <Screen testID="overview-screen" refreshing={refreshing} onRefresh={refresh}>
+    <Screen testID="overview-screen" refreshing={refreshing} onRefresh={refresh} contentStyle={{ gap: spacing.md }}>
       <AppHeader />
       <View style={{ gap: spacing.xs }}>
         <AppText variant="caption" muted>
@@ -213,15 +213,20 @@ export function OverviewScreen() {
       </Pressable>
 
       {tenant.panels.includes('metrics') && metrics.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-          {metrics.map((metric) => (
-            <KpiCard
-              key={metric.id}
-              metric={metric}
-              label={term(metric.id, metric.label)}
-              onPress={() => setSelected(metric.id)}
-            />
-          ))}
+        <View testID="metrics-grid" style={{ gap: spacing.sm }}>
+          <AppText variant="heading" accessibilityRole="header">
+            This month
+          </AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.md }}>
+            {metrics.map((metric) => (
+              <KpiCard
+                key={metric.id}
+                metric={metric}
+                label={term(metric.id, metric.label)}
+                onPress={() => setSelected(metric.id)}
+              />
+            ))}
+          </View>
         </View>
       ) : null}
 

@@ -1,6 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import {
@@ -12,7 +11,7 @@ import {
 } from '@/api';
 import { AppHeader, AppText, ErrorState, LoadingState, LogoMark, Screen, useTabBarSpace } from '@/components';
 import { useSession } from '@/features/auth';
-import { colors, radii, spacing } from '@/theme';
+import { colors, MIN_TAP, radii, spacing } from '@/theme';
 import { useTenant } from '@/tenant';
 
 import { AnswerView } from './AnswerView';
@@ -20,13 +19,6 @@ import { AskBackdrop } from './AskBackdrop';
 import { AskInput } from './AskInput';
 
 type Source = 'typed' | 'starter' | 'link';
-
-const SUGGESTION_ICONS: ComponentProps<typeof Ionicons>['name'][] = [
-  'people-outline',
-  'cash-outline',
-  'pricetag-outline',
-  'receipt-outline',
-];
 
 export function AskScreen() {
   const { question: questionParam } = useLocalSearchParams<{ question?: string }>();
@@ -174,40 +166,26 @@ export function AskScreen() {
 
         <View style={{ gap: spacing.md, paddingBottom: tabBarSpace }}>
           {asked === null && starterQuestions.length > 0 ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              {starterQuestions.map((question, index) => (
+            <View testID="starter-questions" style={{ gap: spacing.sm }}>
+              <AppText variant="label" muted>
+                Try asking
+              </AppText>
+              {starterQuestions.map((question) => (
                 <Pressable
                   key={question}
                   accessibilityRole="button"
                   accessibilityLabel={question}
                   onPress={() => ask(question, 'starter')}
                   style={({ pressed }) => ({
-                    flexBasis: '47%',
-                    flexGrow: 1,
-                    minHeight: 92,
-                    justifyContent: 'space-between',
-                    gap: spacing.sm,
-                    padding: spacing.md,
-                    borderRadius: radii.lg,
+                    minHeight: MIN_TAP,
+                    justifyContent: 'center',
+                    paddingHorizontal: spacing.lg,
+                    paddingVertical: spacing.md,
+                    borderRadius: radii.pill,
                     backgroundColor: colors.card,
                     opacity: pressed ? 0.7 : 1,
                   })}>
-                  <View
-                    style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: radii.sm,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: colors.base,
-                    }}>
-                    <Ionicons
-                      name={SUGGESTION_ICONS[index % SUGGESTION_ICONS.length]}
-                      size={18}
-                      color={colors.navy}
-                    />
-                  </View>
-                  <AppText variant="label" style={{ color: colors.navy }}>
+                  <AppText variant="bodyStrong" style={{ color: colors.navy }}>
                     {question}
                   </AppText>
                 </Pressable>

@@ -57,11 +57,11 @@ function RangeSwitch({ value, onChange }: { value: ForecastHorizon; onChange: (h
 
 function StatTiles({ forecast }: { forecast: Forecast }) {
   return (
-    <View style={{ flexDirection: 'row', gap: spacing.md }}>
+    <View style={{ flexDirection: 'row', gap: spacing.lg }}>
       {forecast.stats.slice(0, 2).map((s, i) => {
         const value = formatValue(s.value, s.unit, { compact: true });
         return (
-          <Card
+          <View
             key={s.label}
             testID={`stat-tile-${i}`}
             accessible
@@ -76,7 +76,7 @@ function StatTiles({ forecast }: { forecast: Forecast }) {
                 {s.detail}
               </AppText>
             ) : null}
-          </Card>
+          </View>
         );
       })}
     </View>
@@ -143,31 +143,31 @@ export function ForecastScreen() {
         <LoadingState label="Loading forecast…" />
       ) : (
         <>
-          <Card tone="navy" testID="today-vs-likely" style={{ gap: spacing.md }}>
+          <Card tone="navy" testID="today-vs-likely" style={{ flexDirection: 'row', gap: spacing.md }}>
             <View
               accessible
               accessibilityLabel={`${term('cash', 'Cash')} today ${formatValue(data.today, data.unit)}`}
-              style={{ gap: spacing.xs }}>
+              style={{ flex: 1, gap: spacing.xs }}>
               <AppText variant="label" onNavy muted>
                 {term('cash', 'Cash')} today
               </AppText>
-              <AppText variant="number" onNavy>
+              <AppText variant="numberSmall" onNavy>
                 {formatValue(data.today, data.unit)}
               </AppText>
             </View>
             <View
               accessible
               accessibilityLabel={`Most likely ${words} ${formatValue(data.mostLikely, data.unit)}`}
-              style={{ gap: spacing.xs }}>
+              style={{ flex: 1, gap: spacing.xs }}>
               <AppText variant="label" onNavy muted>
                 Most likely {words}
               </AppText>
-              <AppText variant="number" onNavy>
+              <AppText variant="numberSmall" onNavy>
                 {formatValue(data.mostLikely, data.unit)}
               </AppText>
             </View>
           </Card>
-          <Card>
+          <Card testID="forecast-chart-card" style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.md }}>
             <ForecastChart forecast={data} />
           </Card>
           <StatTiles forecast={data} />

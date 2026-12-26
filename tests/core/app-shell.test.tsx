@@ -37,6 +37,7 @@ test('signed in: shows the four tabs and moves between them', async () => {
   expect(await screen.findByTestId('overview-screen')).toBeTruthy();
   for (const tab of ['Overview', 'Saved', 'Systems', 'Ask']) {
     expect(screen.getByRole('tab', { name: tab })).toBeTruthy();
+    expect(screen.getByText(tab)).toBeTruthy();
   }
 
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });

@@ -17,7 +17,7 @@ type KpiCardProps = {
 export function KpiCard({ metric, label, onPress }: KpiCardProps) {
   const value = formatValue(metric.value, metric.unit, { compact: true });
   const body = (
-    <View style={{ minHeight: MIN_TAP, gap: spacing.xs, paddingVertical: spacing.xs }}>
+    <View style={{ minHeight: MIN_TAP, gap: spacing.xs }}>
       <AppText variant="label" muted>
         {label}
       </AppText>

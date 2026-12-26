@@ -16,6 +16,7 @@ import {
   Screen,
   SlidingPills,
   Sparkline,
+  useTabBarSpace,
 } from '@/components';
 import { useSession } from '@/features/auth';
 import { formatRelativeTime, formatValue } from '@/lib/format';
@@ -40,6 +41,7 @@ export function OverviewScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const showCash = tenant.panels.includes('cash');
   const [selected, setSelected] = useState(showCash ? CASH_ID : (tenant.headlineMetrics[0] ?? CASH_ID));
+  const tabBarSpace = useTabBarSpace();
 
   useEffect(() => {
     logEvent('screen_viewed', { screen: 'overview' });
@@ -76,7 +78,7 @@ export function OverviewScreen() {
 
   if (overview.isPending || overview.isError) {
     return (
-      <Screen testID="overview-screen">
+      <Screen testID="overview-screen" bottomInset={tabBarSpace}>
         <AppHeader />
         {overview.isPending ? (
           <LoadingState label="Loading your overview…" />
@@ -122,7 +124,12 @@ export function OverviewScreen() {
   };
 
   return (
-    <Screen testID="overview-screen" refreshing={refreshing} onRefresh={refresh} contentStyle={{ gap: spacing.md }}>
+    <Screen
+      testID="overview-screen"
+      refreshing={refreshing}
+      onRefresh={refresh}
+      bottomInset={tabBarSpace}
+      contentStyle={{ gap: spacing.sm, paddingBottom: spacing.md }}>
       <AppHeader />
       <View style={{ gap: spacing.xs }}>
         <AppText variant="caption" muted>
@@ -138,8 +145,8 @@ export function OverviewScreen() {
           style={{
             backgroundColor: colors.navy,
             borderRadius: 28,
-            padding: spacing.lg,
-            gap: spacing.md,
+            padding: spacing.md,
+            gap: spacing.sm,
           }}>
           {pills.length > 1 ? (
             <SlidingPills items={pills} value={showingCash ? CASH_ID : selected} onChange={setSelected} />
@@ -149,7 +156,7 @@ export function OverviewScreen() {
             accessibilityLabel={`${heroLabel}, ${heroValue}. ${cta}.`}
             testID="cash-card"
             onPress={openHero}
-            style={{ gap: spacing.md }}>
+            style={{ gap: spacing.sm }}>
             <AppText variant="label" onNavy muted>
               {heroLabel}
             </AppText>
@@ -167,6 +174,7 @@ export function OverviewScreen() {
                 color={colors.onNavy}
                 fill={colors.onNavy}
                 markerColor={accentColor(tenant.accentColor)}
+                height={40}
               />
             ) : null}
             <View
@@ -217,7 +225,7 @@ export function OverviewScreen() {
           <AppText variant="heading" accessibilityRole="header">
             This month
           </AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.md }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.sm }}>
             {metrics.map((metric) => (
               <KpiCard
                 key={metric.id}
